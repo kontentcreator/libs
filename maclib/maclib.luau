@@ -5727,13 +5727,38 @@ function MacLib:Window(Settings)
             local Tab = originalTab(self, Settings)
             
             function Tab:SubTab()
-                -- Create a dummy section to locate the internal scrolling frame
+                -- Create a dummy section to locate the internal frames safely
                 local dummy = Tab:Section({Name = "dummy", Side = "Left"})
                 local elementsScrolling = dummy.Parent.Parent
                 local elements1 = elementsScrolling.Parent
                 dummy:Destroy()
                 
-                -- Hide the default empty layout
+                -- FIX: Automatically parent elements1 to the Content frame if missing
+                if not elements1.Parent then
+                    local function FindContent()
+                        local guis = {}
+                        if gethui then table.insert(guis, gethui()) end
+                        table.insert(guis, game:GetService("CoreGui"))
+                        for _, gui in pairs(guis) do
+                            for _, child in pairs(gui:GetChildren()) do
+                                if child:IsA("ScreenGui") then
+                                    for _, f in pairs(child:GetChildren()) do
+                                        if f.Name == "Base" then
+                                            local c = f:FindFirstChild("Content")
+                                            if c then return c end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                    local content = FindContent()
+                    if content then
+                        elements1.Parent = content
+                    end
+                end
+                
+                elements1.Visible = true
                 elementsScrolling.Visible = false
                 
                 -- Container for our sub-tabs
@@ -5783,7 +5808,7 @@ function MacLib:Window(Settings)
                     padding.PaddingRight = UDim.new(0, 3)
                     padding.Parent = tabFrame
                     
-                    -- Left & Right columns for MacLib elements
+                    -- Left & Right columns
                     local left = Instance.new("Frame")
                     left.Name = "Left"
                     left.AutomaticSize = Enum.AutomaticSize.Y
@@ -5810,7 +5835,7 @@ function MacLib:Window(Settings)
                     -- SubTab Button
                     local btn = Instance.new("TextButton")
                     btn.Text = tabSettings.Name
-                    btn.FontFace = Font.new(assets.interFont)
+                    btn.FontFace = Font.new("rbxassetid://12187365364")
                     btn.TextColor3 = Color3.fromRGB(255, 255, 255)
                     btn.TextTransparency = 0.5
                     btn.TextSize = 14
@@ -5855,7 +5880,7 @@ function MacLib:Window(Settings)
         return Group
     end
 
-    return WindowFunctions -- <--- THIS MUST BE THE VERY LAST LINE OF THE WINDOW FUNCTION
+    return WindowFunctions
 end
 
 function MacLib:Demo()
