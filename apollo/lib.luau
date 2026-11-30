@@ -1138,9 +1138,13 @@ function Groupbox:AddColorPicker(id: string, info: any)
 			if draggingSV then updateSV(input.Position.X,input.Position.Y) elseif draggingHue then updateHue(input.Position.Y) end
 		end
 	end))
-	table.insert(self.Tab.Window._connections, UserInputService.InputEnded:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then draggingSV, draggingHue = false, false end
-	end))
+	local inputEndedConnection = UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			draggingSV = false
+			draggingHue = false
+		end
+	end)
+	table.insert(self.Tab.Window._connections, inputEndedConnection)
 	hex.FocusLost:Connect(function()
 		local ok, color = pcall(Color3.fromHex, hex.Text:gsub("^#", ""))
 		if ok then control:SetValue(color) else hex.Text = control.Value:ToHex() end
