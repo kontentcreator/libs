@@ -1,4 +1,4 @@
--- OblivionUI: an executor-loaded Roblox client UI library.
+-- ApolloUI: an executor-loaded Roblox client UI library.
 -- The UI is parented to gethui() when available, then CoreGui, then PlayerGui.
 -- The library supplies interface controls; callbacks remain caller-owned.
 
