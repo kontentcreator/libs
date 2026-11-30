@@ -1,4 +1,4 @@
--- ApolloUI: an executor-loaded Roblox client UI library.
+-- OblivionUI: an executor-loaded Roblox client UI library.
 -- The UI is parented to gethui() when available, then CoreGui, then PlayerGui.
 -- The library supplies interface controls; callbacks remain caller-owned.
 
@@ -6,8 +6,40 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local LUCIDE_SOURCE_URL = "https://raw.githubusercontent.com/deividcomsono/lucide-roblox-direct/refs/heads/main/source.lua"
+local function loadLucideProvider()
+	local compiler = loadstring
+	if type(compiler) ~= "function" and type(getgenv) == "function" then
+		local ok, environment = pcall(getgenv)
+		if ok and type(environment) == "table" then compiler = environment.loadstring end
+	end
+	if type(compiler) ~= "function" then
+		return nil, "executor loadstring is unavailable"
+	end
+	local httpOk, source = pcall(function() return game:HttpGet(LUCIDE_SOURCE_URL) end)
+	if not httpOk or type(source) ~= "string" or source == "" then
+		return nil, "could not download Lucide source: " .. tostring(source)
+	end
+	local compileOk, chunk = pcall(compiler, source)
+	if not compileOk or type(chunk) ~= "function" then
+		return nil, "could not compile Lucide source: " .. tostring(chunk)
+	end
+	local runOk, provider = pcall(chunk)
+	if not runOk or type(provider) ~= "table" then
+		return nil, "Lucide source did not return an icon provider: " .. tostring(provider)
+	end
+	return provider
+end
+
+local DEFAULT_ICON_PROVIDER, LUCIDE_LOAD_ERROR = loadLucideProvider()
+if LUCIDE_LOAD_ERROR then
+	warn("[OblivionUI] Lucide icons unavailable: " .. LUCIDE_LOAD_ERROR)
+end
+
 local Library = {}
 Library.__index = Library
+Library.LucideSource = LUCIDE_SOURCE_URL
+Library.LucideLoadError = LUCIDE_LOAD_ERROR
 
 local DEFAULT_THEME = {
 	Background = Color3.fromRGB(11, 12, 14),
@@ -224,7 +256,7 @@ function Library.new(options: {[string]: any}?)
 	self.Keybinds = {}
 	self.KeybindMode = "All"
 	self._keybindRefreshers = {}
-	self.IconModule = options.IconModule
+	self.IconModule = options.IconModule or DEFAULT_ICON_PROVIDER
 	self._unloadCallbacks = {}
 	return self
 end
