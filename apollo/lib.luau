@@ -191,21 +191,41 @@ local function createIcon(parent: Instance, provider, name, props: {[string]: an
 	if not resolved then return nil end
 	props = props or {}
 	if resolved.Image then
-		props.Image = resolved.Image
-		props.ImageRectSize = resolved.ImageRectSize or Vector2.zero
-		props.ImageRectOffset = resolved.ImageRectOffset or Vector2.zero
-		return create("ImageLabel", props, parent)
+		-- Build an ImageLabel from image-safe fields only. The old helper received both
+		-- image and text props, and assigning a TextColor3 field to an ImageLabel raised
+		-- from the generic create() property loop during AddTab.
+		return create("ImageLabel", {
+			Name = props.Name or "Icon",
+			Image = resolved.Image,
+			ImageColor3 = props.ImageColor3,
+			ImageTransparency = props.ImageTransparency,
+			ImageRectSize = resolved.ImageRectSize or Vector2.zero,
+			ImageRectOffset = resolved.ImageRectOffset or Vector2.zero,
+			ScaleType = props.ScaleType,
+			BackgroundTransparency = props.BackgroundTransparency,
+			AnchorPoint = props.AnchorPoint,
+			Position = props.Position,
+			Size = props.Size,
+			LayoutOrder = props.LayoutOrder,
+			ZIndex = props.ZIndex,
+		}, parent)
 	end
 	if resolved.Text then
-		local textProps = table.clone(props)
-		textProps.ImageColor3 = nil
-		textProps.ScaleType = nil
-		textProps.ImageRectSize = nil
-		textProps.ImageRectOffset = nil
-		textProps.Text = resolved.Text
-		textProps.FontFace = resolved.FontFace
-		textProps.BackgroundTransparency = 1
-		return create("TextLabel", textProps, parent)
+		return create("TextLabel", {
+			Name = props.Name or "Icon",
+			Text = resolved.Text,
+			TextColor3 = props.TextColor3 or props.ImageColor3,
+			TextSize = props.TextSize,
+			FontFace = resolved.FontFace,
+			BackgroundTransparency = 1,
+			AnchorPoint = props.AnchorPoint,
+			Position = props.Position,
+			Size = props.Size,
+			LayoutOrder = props.LayoutOrder,
+			ZIndex = props.ZIndex,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextYAlignment = Enum.TextYAlignment.Center,
+		}, parent)
 	end
 	return nil
 end
@@ -285,7 +305,7 @@ function Library:CreateWindow(options: any, autoShow: boolean?)
 	local theme = self.Theme
 	local window = setmetatable({ Library = self, Tabs = {}, Title = options.Title or "Oblivion", _connections = {} }, Window)
 	local viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-	local requestedSize = typeof(options.Size) == "UDim2" and options.Size or UDim2.fromOffset(options.Width or 960, options.Height or 620)
+	local requestedSize = typeof(options.Size) == "UDim2" and options.Size or UDim2.fromOffset(options.Width or 780, options.Height or 620)
 	local requestedWidth = requestedSize.X.Offset > 0 and requestedSize.X.Offset or viewport.X * requestedSize.X.Scale
 	local requestedHeight = requestedSize.Y.Offset > 0 and requestedSize.Y.Offset or viewport.Y * requestedSize.Y.Scale
 	local width = math.clamp(requestedWidth, 480, math.max(480, viewport.X - 24))
