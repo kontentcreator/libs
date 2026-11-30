@@ -1,6 +1,6 @@
--- OblivionUI: a Roblox Studio friendly settings and dashboard UI module.
--- Place this ModuleScript in ReplicatedStorage and require it from a LocalScript.
--- It only creates UI under the local player's PlayerGui; game actions belong in callbacks.
+-- OblivionUI: an executor-loaded Roblox client UI library.
+-- The UI is parented to gethui() when available, then CoreGui, then PlayerGui.
+-- The library supplies interface controls; callbacks remain caller-owned.
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -98,6 +98,17 @@ local function safeCallback(callback, ...)
 	if type(callback) ~= "function" then return end
 	local ok, err = pcall(callback, ...)
 	if not ok then warn("[OblivionUI] callback failed: " .. tostring(err)) end
+end
+
+local function resolveGuiParent(player: Player, preferred: Instance?)
+	if preferred and typeof(preferred) == "Instance" then return preferred end
+	if type(gethui) == "function" then
+		local ok, hiddenGui = pcall(gethui)
+		if ok and typeof(hiddenGui) == "Instance" then return hiddenGui end
+	end
+	local ok, coreGui = pcall(function() return game:GetService("CoreGui") end)
+	if ok and coreGui then return coreGui end
+	return player:WaitForChild("PlayerGui")
 end
 
 local function resolveIcon(provider, icon)
@@ -201,10 +212,11 @@ function Library.new(options: {[string]: any}?)
 	for k, v in pairs(selectedTheme) do self.Theme[k] = v end
 	self.Player = options.Player or Players.LocalPlayer
 	assert(self.Player, "OblivionUI.new must be called from a client")
+	self.GuiParent = resolveGuiParent(self.Player, options.GuiParent)
 	self.Gui = create("ScreenGui", {
 		Name = options.Name or "OblivionUI", ResetOnSpawn = false,
 		IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-	}, self.Player:WaitForChild("PlayerGui")) :: ScreenGui
+	}, self.GuiParent) :: ScreenGui
 	self.Windows = {}
 	self._connections = {}
 	self.Options = {}
