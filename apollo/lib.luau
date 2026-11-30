@@ -1065,7 +1065,7 @@ local function makeDropdown(group, id, info, searchable, multi)
 	control._setDisabled = function(_, disabled) selector.Active = not disabled; selector.BackgroundTransparency = disabled and .45 or 0 end
 	selector.Activated:Connect(function() if not control.Disabled then popup.Visible = not popup.Visible end end)
 	if searchBox then searchBox:GetPropertyChangedSignal("Text"):Connect(function() control:_render() end) end
-	control:SetValues = function(self, nextValues)
+	control.SetValues = function(self, nextValues)
 		self.Values = nextValues or {}
 		if not multi then
 			local exists = false
